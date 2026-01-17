@@ -1,0 +1,30 @@
+# Logs
+npm-debug.log*
+yarn-debug.log*
+*.log
+
+# Dependencies / builds
+node_modules/
+dist/
+build/
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment / secrets
+.env
+*.env
+config/calendars.js
+config/calendars.local.js
+config/*.local.js
+
+# Google Apps Script / clasp
+.clasp.json
+
+# Archives
+*.zip
+*.tar
+*.tgz

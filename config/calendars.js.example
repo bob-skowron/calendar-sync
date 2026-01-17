@@ -1,0 +1,65 @@
+/**
+ * Example configuration for calendar synchronization.
+ * Copy this file to config/calendars.js and fill in your own IDs/URLs.
+ * Keep the real config out of version control.
+ */
+
+// ---------------------------------------------------------------------------
+// TIER 1: ICS FEED SYNC CONFIGURATION
+// ---------------------------------------------------------------------------
+// Each profile represents one person/child. Intermediate calendars are created
+// automatically and later merged in Tier 2.
+
+const ICS_SYNC_PROFILES = {
+  child1: {
+    icsFeeds: [
+      ["https://example.com/path/to/team-calendar.ics", "Child 1 Soccer"],
+      ["https://example.com/path/to/club-calendar.ics", "Child 1 Club"],
+    ],
+    settings: {
+      howFrequent: 15,
+      onlyFutureEvents: false,
+      addEventsToCalendar: true,
+      modifyExistingEvents: true,
+      removeEventsFromCalendar: true,
+      removePastEventsFromCalendar: true,
+      addAlerts: "yes", // "yes", "no", or "default"
+      addOrganizerToTitle: false,
+      descriptionAsTitles: false,
+      addCalendarNameToTitle: false,
+      defaultAllDayReminder: 0,
+      defaultEventReminder: 0,
+      addTasks: false,
+      emailSummary: false,
+      emailAddress: "",
+    },
+  },
+  // Add more children as needed (child2, child3, etc.)
+};
+
+// ---------------------------------------------------------------------------
+// TIER 2: GOOGLE CALENDAR MERGE CONFIGURATION
+// ---------------------------------------------------------------------------
+// Tier 1 calendars are auto-included; only add direct Google calendars here.
+
+const CALENDAR_MERGE_PROFILES = {
+  child1: {
+    name: "Child 1 Calendar Sync",
+    sourceCalendars: {
+      // "School": "school-calendar-id@group.calendar.google.com",
+    },
+    destinationCalendar: "your-destination-id@group.calendar.google.com",
+    syncSettings: {
+      syncDaysInPast: 7,
+      syncDaysInFuture: 120,
+      defaultEventTitle: "Busy",
+    },
+  },
+};
+
+// ---------------------------------------------------------------------------
+// GLOBAL SETTINGS
+// ---------------------------------------------------------------------------
+const SEARCH_CHARACTER = "\u200B";
+const ENDPOINT_BASE = "https://www.googleapis.com/calendar/v3/calendars";
+const TIME_ZONE = "America/Chicago";
