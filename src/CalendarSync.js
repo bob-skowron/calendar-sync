@@ -328,7 +328,7 @@ function createEvents(profile, startTime, endTime) {
           method: "POST",
           endpoint: `${ENDPOINT_BASE}/${destinationCalendarId}/events?conferenceDataVersion=1`,
           requestBody: {
-            summary: `${SEARCH_CHARACTER}${calendarName} ${event.summary}`,
+            summary: `${SEARCH_CHARACTER}${event.summary}`,
             location: event.location,
             description: event.description,
             start: event.start,
