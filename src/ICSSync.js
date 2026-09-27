@@ -7,7 +7,7 @@
  * - Creates intermediate calendars if they don't exist
  * - Tracks events with MD5 hashes to prevent duplicates
  * - Supports recurring events and event modifications
- * - Automatically schedules sync triggers
+ * - Trigger setup for automatic syncing (installSyncTrigger)
  * 
  * USAGE:
  * syncICSToIntermediate(childName) - Syncs all ICS feeds for a child profile
@@ -458,66 +458,64 @@ function setupTargetCalendar(calendarName) {
 }
 
 /**
- * Installs time-based triggers for automatic Tier 1 syncing
+ * Installs a time-based trigger that runs syncAllObjects (Tier 1 + Tier 2 for all profiles)
  * This should be called once to set up the sync schedule
- * 
- * @param {string} childName - The child profile to set up sync for
+ *
+ * Time-driven triggers can't pass arguments, so a single trigger covers every profile.
+ * Frequency is the smallest settings.howFrequent across ICS_SYNC_PROFILES (default 15).
  */
-function installICSyncTrigger(childName) {
-  const profile = ICS_SYNC_PROFILES[childName];
-  if (!profile) {
-    Logger.log("ERROR: Child profile '" + childName + "' not found");
-    return;
+function installSyncTrigger() {
+  let frequency = null;
+  for (const childName in ICS_SYNC_PROFILES) {
+    const howFrequent = ICS_SYNC_PROFILES[childName].settings && ICS_SYNC_PROFILES[childName].settings.howFrequent;
+    if (howFrequent && (frequency === null || howFrequent < frequency)) {
+      frequency = howFrequent;
+    }
   }
+  const adjustedMinutes = getValidTriggerFrequency(frequency || 15);
 
-  const frequency = profile.settings.howFrequent || 15;
-  const adjustedMinutes = getValidTriggerFrequency(frequency);
-
-  // Delete any existing triggers for this child
+  // Delete any existing sync triggers so only one remains
   deleteAllTriggers();
 
   // Create new trigger
-  if (adjustedMinutes >= 60) {
-    ScriptApp.newTrigger("syncICSToIntermediate")
-      .timeBased()
-      .everyHours(adjustedMinutes / 60)
-      .create();
+  let trigger = ScriptApp.newTrigger("syncAllObjects").timeBased();
+  if (adjustedMinutes >= 1440) {
+    trigger = trigger.everyDays(1);
+  } else if (adjustedMinutes >= 60) {
+    trigger = trigger.everyHours(adjustedMinutes / 60);
   } else {
-    ScriptApp.newTrigger("syncICSToIntermediate")
-      .timeBased()
-      .everyMinutes(adjustedMinutes)
-      .create();
+    trigger = trigger.everyMinutes(adjustedMinutes);
   }
+  trigger.create();
 
-  Logger.log("Installed sync trigger for " + childName + " every " + adjustedMinutes + " minutes");
+  Logger.log("Installed syncAllObjects trigger every " + adjustedMinutes + " minutes");
 }
 
 /**
- * Validates and adjusts trigger frequency to supported values
+ * Validates and adjusts trigger frequency to values Apps Script supports
+ * (everyMinutes: 5, 10, 15, 30; everyHours: 1, 2, 4, 6, 8, 12; everyDays: 1)
  * @param {number} minutes - Requested frequency in minutes
- * @return {number} Valid frequency (5, 10, 15, 30, 60, 120, 1440, etc.)
+ * @return {number} Valid frequency in minutes
  */
 function getValidTriggerFrequency(minutes) {
-  const validFrequencies = [5, 10, 15, 30, 60, 120, 1440];
-  let closest = 1440; // Default to 24 hours
+  const validFrequencies = [5, 10, 15, 30, 60, 120, 240, 360, 480, 720, 1440];
 
   for (let i = 0; i < validFrequencies.length; i++) {
     if (validFrequencies[i] >= minutes) {
-      closest = validFrequencies[i];
-      break;
+      return validFrequencies[i];
     }
   }
 
-  return Math.min(closest, 1440); // Max 24 hours
+  return 1440; // Max 24 hours
 }
 
 /**
- * Deletes all triggers for the sync script
+ * Deletes all sync triggers (including legacy Tier 1-only triggers)
  */
 function deleteAllTriggers() {
   const triggers = ScriptApp.getProjectTriggers();
   for (let i = 0; i < triggers.length; i++) {
-    if (["syncICSToIntermediate", "installICSyncTrigger"].includes(triggers[i].getHandlerFunction())) {
+    if (["syncAllObjects", "syncICSToIntermediate", "installICSyncTrigger"].includes(triggers[i].getHandlerFunction())) {
       ScriptApp.deleteTrigger(triggers[i]);
     }
   }
